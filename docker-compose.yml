@@ -1,0 +1,59 @@
+version: '3.8'
+
+services:
+
+  # ─────────────────────────
+  # MySQL Database
+  # ─────────────────────────
+  db:
+    image: mysql:8.0
+    container_name: upi_db
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: wallet
+    ports:
+      - "3307:3306"
+    volumes:
+      - ./db-init.sql:/docker-entrypoint-initdb.d/init.sql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-proot"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ─────────────────────────
+  # 🔴 Vulnerable Server
+  # ─────────────────────────
+  vuln:
+    build: .
+    container_name: upi_vuln
+    command: node server-vuln.js
+    ports:
+      - "3000:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_HOST: db
+      DB_USER: root
+      DB_PASS: yashsarode933
+      DB_NAME: wallet
+
+  # ─────────────────────────
+  # 🟢 Secure Server
+  # ─────────────────────────
+  secure:
+    build: .
+    container_name: upi_secure
+    command: node server-secure.js
+    ports:
+      - "4000:4000"
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_HOST: db
+      DB_USER: root
+      DB_PASS: yashsarode933
+      DB_NAME: wallet

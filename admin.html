@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UPI Security Demo — Admin Panel</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Space+Grotesk:wght@300;400;600;700&display=swap');
+  :root { --red:#ff3b3b; --green:#00e676; --yellow:#ffcc00; --bg:#0a0a0f; --surface:#13131a; --border:#1e1e2e; --text:#e0e0f0; --muted:#555577; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Space Grotesk', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+  header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 1rem 2rem; display: flex; align-items: center; justify-content: space-between; }
+  header h1 { font-size: 1.1rem; font-weight: 700; } header h1 span { color: var(--red); }
+  .nav a { color: var(--muted); text-decoration: none; font-size: 0.85rem; padding: 0.4rem 0.8rem; border-radius: 6px; border: 1px solid var(--border); }
+  .main { max-width: 1000px; margin: 0 auto; padding: 2rem; display: grid; gap: 1.5rem; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 1.5rem; }
+  .card h3 { font-size: 0.85rem; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 1.2rem; font-family: 'JetBrains Mono', monospace; }
+  .tabs { display: flex; gap: 0.5rem; margin-bottom: 1.2rem; }
+  .tab { padding: 0.4rem 1rem; border-radius: 6px; font-size: 0.8rem; cursor: pointer; border: 1px solid var(--border); color: var(--muted); background: transparent; transition: all 0.2s; }
+  .tab.active { border-color: var(--muted); color: var(--text); }
+  .tab-panel { display: none; } .tab-panel.active { display: block; }
+  .btn { padding: 0.6rem 1.2rem; border: none; border-radius: 6px; font-family: 'Space Grotesk', sans-serif; font-size: 0.85rem; font-weight: 600; cursor: pointer; }
+  .btn-red { background: var(--red); color: #fff; }
+  .btn-green { background: var(--green); color: #000; }
+  table { width: 100%; border-collapse: collapse; font-family: 'JetBrains Mono', monospace; font-size: 0.8rem; }
+  th { text-align: left; padding: 0.6rem 0.8rem; color: var(--muted); border-bottom: 1px solid var(--border); text-transform: uppercase; font-size: 0.7rem; letter-spacing: 1px; }
+  td { padding: 0.7rem 0.8rem; border-bottom: 1px solid rgba(30,30,46,0.5); }
+  tr:last-child td { border-bottom: none; }
+  .role-badge { padding: 2px 8px; border-radius: 4px; font-size: 0.7rem; }
+  .role-ADMIN { background: rgba(255,59,59,0.15); color: var(--red); }
+  .role-USER { background: rgba(0,230,118,0.1); color: var(--green); }
+  .result { margin-top: 1rem; padding: 1rem; background: var(--bg); border-radius: 8px; font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; color: var(--muted); min-height: 80px; white-space: pre-wrap; word-break: break-all; border: 1px solid var(--border); }
+  .warning { padding: 1rem; background: rgba(255,59,59,0.08); border: 1px solid rgba(255,59,59,0.2); border-radius: 8px; color: var(--red); font-family: 'JetBrains Mono', monospace; font-size: 0.8rem; margin-bottom: 1rem; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Admin <span>Panel</span></h1>
+  <div class="nav"><a href="dashboard.html">← Dashboard</a></div>
+</header>
+
+<div class="main">
+  <div class="card">
+    <h3>admin data access</h3>
+
+    <div class="tabs">
+      <div class="tab active" onclick="switchTab('vuln-admin', this)">🔴 Vulnerable (no auth)</div>
+      <div class="tab" onclick="switchTab('secure-admin', this)">🟢 Secure (JWT required)</div>
+    </div>
+
+    <div id="vuln-admin" class="tab-panel active">
+      <div class="warning">⚠ This endpoint requires NO authentication — anyone can access it!</div>
+      <button class="btn btn-red" onclick="loadVulnAdmin()">Load Admin Data (No Token)</button>
+      <div id="vuln-table"></div>
+      <div id="vuln-result" class="result">click to expose admin data without auth</div>
+    </div>
+
+    <div id="secure-admin" class="tab-panel">
+      <p style="font-size:0.82rem; color: var(--muted); margin-bottom:1rem;">
+        This endpoint requires a valid JWT with role=ADMIN. Login as <code style="color:var(--green)">admin / admin</code> on the login page to get access.
+      </p>
+      <button class="btn btn-green" onclick="loadSecureAdmin()">Load Admin Data (With JWT)</button>
+      <div id="secure-table"></div>
+      <div id="secure-result" class="result">requires valid admin JWT token</div>
+    </div>
+  </div>
+</div>
+
+<script>
+function switchTab(id, el) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById(id).classList.add('active');
+}
+
+async function loadVulnAdmin() {
+  const out = document.getElementById('vuln-result');
+  const tbl = document.getElementById('vuln-table');
+  try {
+    const res = await fetch('http://localhost:3000/admin');
+    const data = await res.json();
+    out.style.color = '#ff3b3b';
+    out.textContent = '🔴 EXPOSED — No auth required\n' + JSON.stringify(data, null, 2);
+    tbl.innerHTML = renderTable(data);
+  } catch(e) { out.textContent = 'error: ' + e.message; }
+}
+
+async function loadSecureAdmin() {
+  const out = document.getElementById('secure-result');
+  const tbl = document.getElementById('secure-table');
+  const token = localStorage.getItem('secure_token') || '';
+  try {
+    const res = await fetch('http://localhost:4000/admin', {
+      headers: { 'Authorization': 'Bearer ' + token }
+    });
+    if (res.status === 401) { out.style.color='var(--yellow)'; out.textContent='401 Unauthorized — No token. Login first.'; return; }
+    if (res.status === 403) { out.style.color='var(--yellow)'; out.textContent='403 Forbidden — Token valid, but not ADMIN role.\nLogin as admin/admin to get admin token.'; return; }
+    const data = await res.json();
+    out.style.color = '#00e676';
+    out.textContent = '🟢 AUTHORIZED — Admin JWT verified\n' + JSON.stringify(data.users, null, 2);
+    tbl.innerHTML = renderTable(data.users);
+  } catch(e) { out.textContent = 'error: ' + e.message; }
+}
+
+function renderTable(users) {
+  if (!users || !users.length) return '';
+  return `<table style="margin-top:1rem">
+    <thead><tr><th>ID</th><th>Username</th><th>Balance</th><th>Role</th></tr></thead>
+    <tbody>${users.map(u => `<tr>
+      <td>${u.id}</td>
+      <td>${u.username}</td>
+      <td>₹${u.balance}</td>
+      <td><span class="role-badge role-${u.role}">${u.role}</span></td>
+    </tr>`).join('')}</tbody>
+  </table>`;
+}
+</script>
+</body>
+</html>

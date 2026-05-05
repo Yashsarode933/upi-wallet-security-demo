@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UPI Security Demo — Login</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Space+Grotesk:wght@300;400;600;700&display=swap');
+
+  :root {
+    --red: #ff3b3b;
+    --green: #00e676;
+    --bg: #0a0a0f;
+    --surface: #13131a;
+    --border: #1e1e2e;
+    --text: #e0e0f0;
+    --muted: #555577;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Space Grotesk', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-image: radial-gradient(ellipse at 20% 50%, rgba(255,59,59,0.05) 0%, transparent 60%),
+                      radial-gradient(ellipse at 80% 50%, rgba(0,230,118,0.05) 0%, transparent 60%);
+  }
+
+  .container {
+    width: 100%;
+    max-width: 900px;
+    padding: 2rem;
+  }
+
+  .header {
+    text-align: center;
+    margin-bottom: 2.5rem;
+  }
+
+  .header h1 {
+    font-size: 2.2rem;
+    font-weight: 700;
+    letter-spacing: -1px;
+  }
+
+  .header h1 span { color: var(--red); }
+  .header h1 em { color: var(--green); font-style: normal; }
+
+  .header p {
+    color: var(--muted);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.8rem;
+    margin-top: 0.5rem;
+  }
+
+  .panels {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.5rem;
+  }
+
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.8rem;
+  }
+
+  .panel.vuln { border-top: 3px solid var(--red); }
+  .panel.secure { border-top: 3px solid var(--green); }
+
+  .panel h2 {
+    font-size: 1rem;
+    font-weight: 600;
+    margin-bottom: 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .badge {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem;
+    padding: 2px 8px;
+    border-radius: 4px;
+  }
+
+  .badge.red { background: rgba(255,59,59,0.15); color: var(--red); }
+  .badge.green { background: rgba(0,230,118,0.15); color: var(--green); }
+
+  .form-group {
+    margin-bottom: 1rem;
+  }
+
+  label {
+    display: block;
+    font-size: 0.75rem;
+    color: var(--muted);
+    font-family: 'JetBrains Mono', monospace;
+    margin-bottom: 0.4rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  input {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 0.6rem 0.9rem;
+    border-radius: 6px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.85rem;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  input:focus { border-color: var(--muted); }
+
+  .hint {
+    font-size: 0.7rem;
+    color: var(--muted);
+    margin-top: 0.3rem;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  button {
+    width: 100%;
+    padding: 0.7rem;
+    border: none;
+    border-radius: 6px;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    margin-top: 0.5rem;
+    transition: opacity 0.2s;
+  }
+
+  button:hover { opacity: 0.85; }
+
+  .btn-red { background: var(--red); color: #fff; }
+  .btn-green { background: var(--green); color: #000; }
+
+  .result {
+    margin-top: 1rem;
+    padding: 0.8rem;
+    background: var(--bg);
+    border-radius: 6px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--muted);
+    min-height: 60px;
+    white-space: pre-wrap;
+    word-break: break-all;
+  }
+
+  .inject-hint {
+    background: rgba(255,59,59,0.08);
+    border: 1px solid rgba(255,59,59,0.2);
+    border-radius: 6px;
+    padding: 0.7rem;
+    margin-top: 1rem;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--red);
+  }
+
+  .inject-hint strong { display: block; margin-bottom: 0.3rem; }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <h1>UPI <span>Security</span> <em>Demo</em></h1>
+    <p>cybersecurity demo — vulnerable vs secure comparison</p>
+  </div>
+
+  <div class="panels">
+    <!-- VULNERABLE PANEL -->
+    <div class="panel vuln">
+      <h2>🔴 Vulnerable Server <span class="badge red">:3000</span></h2>
+
+      <div class="form-group">
+        <label>Username</label>
+        <input id="v-user" placeholder="alice" value="alice">
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input id="v-pass" placeholder="123" value="123">
+      </div>
+
+      <button class="btn-red" onclick="vulnLogin()">Login (Vulnerable)</button>
+      <div id="v-result" class="result">awaiting login...</div>
+
+      <div class="inject-hint">
+        <strong>⚡ Try SQL Injection:</strong>
+        Username: <code>' OR '1'='1' --</code><br>
+        Password: <code>anything</code>
+      </div>
+    </div>
+
+    <!-- SECURE PANEL -->
+    <div class="panel secure">
+      <h2>🟢 Secure Server <span class="badge green">:4000</span></h2>
+
+      <div class="form-group">
+        <label>Username</label>
+        <input id="s-user" placeholder="alice" value="alice">
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input id="s-pass" placeholder="123" value="123">
+      </div>
+
+      <button class="btn-green" onclick="secureLogin()">Login (Secure + JWT)</button>
+      <div id="s-result" class="result">awaiting login...</div>
+
+      <div class="hint">✅ Parameterized queries • JWT token (15min expiry) • Rate limited</div>
+    </div>
+  </div>
+</div>
+
+<script>
+async function vulnLogin() {
+  const username = document.getElementById('v-user').value;
+  const password = document.getElementById('v-pass').value;
+  const out = document.getElementById('v-result');
+  out.textContent = 'sending...';
+  try {
+    const res = await fetch('http://localhost:3000/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username, password })
+    });
+    const data = await res.json();
+    if (data.user) {
+      localStorage.setItem('vuln_user', JSON.stringify(data.user));
+      out.style.color = '#ff3b3b';
+      out.textContent = 'LOGIN SUCCESS (vulnerable)\n' + JSON.stringify(data, null, 2);
+      setTimeout(() => window.location = 'dashboard.html', 1500);
+    } else {
+      out.textContent = JSON.stringify(data, null, 2);
+    }
+  } catch(e) {
+    out.textContent = 'error: ' + e.message + '\nIs server-vuln.js running on :3000?';
+  }
+}
+
+async function secureLogin() {
+  const username = document.getElementById('s-user').value;
+  const password = document.getElementById('s-pass').value;
+  const out = document.getElementById('s-result');
+  out.textContent = 'sending...';
+  try {
+    const res = await fetch('http://localhost:4000/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username, password })
+    });
+    const data = await res.json();
+    if (data.token) {
+      localStorage.setItem('secure_token', data.token);
+      localStorage.setItem('secure_user', JSON.stringify(data.user));
+      out.style.color = '#00e676';
+      out.textContent = 'LOGIN SUCCESS — JWT issued\n' + JSON.stringify(data, null, 2);
+      setTimeout(() => window.location = 'dashboard.html', 1500);
+    } else {
+      out.textContent = JSON.stringify(data, null, 2);
+    }
+  } catch(e) {
+    out.textContent = 'error: ' + e.message + '\nIs server-secure.js running on :4000?';
+  }
+}
+</script>
+</body>
+</html>
