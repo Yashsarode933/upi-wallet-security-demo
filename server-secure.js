@@ -8,8 +8,8 @@ const app = express();
 app.use(express.json());
 app.use(cors());
 
-// ✅ Strong secret key
-const SECRET = 'upi_secure_jwt_secret_2024_!@#$';
+// ✅ Load secret from environment
+const SECRET = process.env.JWT_SECRET || 'fallback_secret_for_development';
 
 // ✅ Rate Limiting — max 5 login attempts per minute
 const loginLimiter = rateLimit({
@@ -25,10 +25,10 @@ const transferLimiter = rateLimit({
 });
 
 const db = mysql.createConnection({
-  host: 'db',
-  user: 'root',
-  password: 'root',
-  database: 'wallet'
+  host: process.env.DB_HOST || 'db',
+  user: process.env.DB_USER || 'root',
+  password: process.env.DB_PASS || 'root',
+  database: process.env.DB_NAME || 'wallet'
 });
 
 db.connect(err => {

@@ -7,10 +7,10 @@ app.use(express.json());
 app.use(cors());
 
 const db = mysql.createConnection({
-  host: 'db',
-  user: 'root',
-  password: 'root',
-  database: 'wallet'
+  host: process.env.DB_HOST || 'db',
+  user: process.env.DB_USER || 'root',
+  password: process.env.DB_PASS || 'root',
+  database: process.env.DB_NAME || 'wallet'
 });
 
 db.connect(err => {
@@ -63,7 +63,7 @@ app.post('/transfer', (req, res) => {
 // 🔴 VULNERABILITY 5: Sensitive data exposed
 app.get('/debug', (req, res) => {
   res.json({
-    dbConfig: { host: 'localhost', user: 'root', password: 'root', database: 'wallet' },
+    dbConfig: { host: process.env.DB_HOST || 'localhost', user: process.env.DB_USER || 'root', password: '***HIDDEN***', database: process.env.DB_NAME || 'wallet' },
     serverVersion: process.version,
     env: process.env
   });

@@ -22,6 +22,33 @@ upi-project/
 
 ---
 
+## 🔐 SECURITY SETUP (IMPORTANT)
+
+### Environment Variables
+Copy `.env.example` to `.env` and update with secure values:
+
+```bash
+cp .env.example .env
+```
+
+**Required Variables:**
+- `DB_PASS`: Strong database password
+- `JWT_SECRET`: Random 32+ character string
+- `MYSQL_ROOT_PASSWORD`: MySQL root password
+
+**Generate Secure Secrets:**
+```bash
+# Generate JWT secret
+openssl rand -base64 32
+
+# Generate DB password
+openssl rand -base64 16
+```
+
+⚠️ **Never commit `.env` files** - they're already in `.gitignore`
+
+---
+
 ## ⚙️ PART 1 — Local Setup (Without Docker)
 
 ### 1. Install Node.js
